@@ -1,0 +1,98 @@
+@startuml uml_vista_general
+' Diagrama 2 - Vista general: interfaz grafica, excepciones y modulos pendientes.
+' Las clases ya detalladas en el Diagrama 1 se muestran solo con su nombre.
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam class {
+  BackgroundColor<<pendiente>> #EEEEEE
+}
+title Sistema de turnos por triage - Vista general (gris = pendiente para la entrega final)
+
+package "Interfaz grafica (Swing)" #FFF8E1 {
+  class VentanaPrincipal {
+    - panelTriage: PanelTriage
+    - panelCola: PanelCola
+    + VentanaPrincipal()
+  }
+  class PanelTriage {
+    - pacienteActual: Paciente
+    + PanelTriage(gestor: GestorPacientes, sistema: SistemaTriage, alRegistrarTurno: Runnable)
+    - buscarPaciente(): void
+    - clasificar(): void
+    - registrarTurno(): void
+  }
+  class PanelCola {
+    - temporizador: Timer
+    + PanelCola(cola: ColaAtencion)
+    + refrescar(): void
+    + detener(): void
+  }
+}
+
+package "Nucleo implementado (ver Diagrama 1)" #F1F8E9 {
+  class SistemaTriage
+  class GestorPacientes
+  class ColaAtencion
+  class Turno
+  abstract class Persona
+}
+
+package "Excepciones" #FCE4EC {
+  class TriageException
+  class DatoInvalidoException
+  class RecursoNoEncontradoException
+  class ColaVaciaException
+}
+
+package "Modulo 3: Medicos y consultorios" #FAFAFA {
+  class Medico <<pendiente>> {
+    - especialidad: String
+    - disponible: boolean
+    + estaDisponible(): boolean
+  }
+  class Consultorio <<pendiente>> {
+    - numero: int
+    - ocupado: boolean
+    + asignar(m: Medico): void
+    + liberar(): void
+  }
+  class GestorConsultorios <<pendiente>> {
+    - disponiblesPorEspecialidad: HashMap<String, ArrayDeque<Consultorio>>
+    + asignarDisponible(especialidad: String): Consultorio
+    + listarDisponibles(): List<Consultorio>
+  }
+}
+
+package "Modulo 4: Reportes" #FAFAFA {
+  class Atencion <<pendiente>> {
+    - horaInicio: LocalDateTime
+    - horaFin: LocalDateTime
+    + tiempoEspera(): long
+  }
+  class GeneradorReportes <<pendiente>> {
+    + promedioEspera(): double
+    + atencionesPorNivel(): Map<NivelTriage, Integer>
+    + ranking(): List<Atencion>
+    + exportarCSV(ruta: String): void
+  }
+}
+
+VentanaPrincipal "1" *-- "1" PanelTriage
+VentanaPrincipal "1" *-- "1" PanelCola
+PanelTriage --> "1" SistemaTriage
+PanelTriage --> "1" GestorPacientes
+PanelCola --> "1" ColaAtencion
+SistemaTriage "1" o-- "1" ColaAtencion
+ColaAtencion "1" *-- "0..*" Turno
+TriageException <|-- DatoInvalidoException
+TriageException <|-- RecursoNoEncontradoException
+TriageException <|-- ColaVaciaException
+Persona <|-- Medico
+GestorConsultorios "1" o-- "1..*" Consultorio
+Consultorio "0..1" -- "0..1" Medico : ocupado por
+Atencion "0..1" --> "1" Turno
+Atencion "0..*" --> "1" Medico
+Atencion "0..*" --> "1" Consultorio
+GeneradorReportes "1" o-- "0..*" Atencion
+@enduml

@@ -1,0 +1,159 @@
+@startuml uml_modulos_implementados
+' Diagrama 1 - Clases de los modulos implementados en Progreso 2.
+' Cada cuadro refleja los atributos y metodos reales del codigo (paquete entre parentesis).
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+title Sistema de turnos por triage - Modulos implementados (Progreso 2)
+
+package "Modulo 1: Registro y Triage" #F1F8E9 {
+  abstract class Persona {
+    - cedula: String
+    - nombre: String
+    - apellido: String
+    - fechaNacimiento: LocalDate
+    + getCedula(): String
+    + getNombre(): String
+    + getApellido(): String
+    + getNombreCompleto(): String
+    + getEdad(): int
+    + {abstract} getRol(): String
+  }
+  class Paciente {
+    - sexo: Sexo
+    - telefono: String
+    - alergias: String
+    - fechaRegistro: LocalDateTime
+    + Paciente(cedula: String, nombre: String, apellido: String, fechaNacimiento: LocalDate, sexo: Sexo, telefono: String, alergias: String)
+    + esGrupoVulnerable(): boolean
+    + getRol(): String
+  }
+  enum Sexo {
+    MASCULINO
+    FEMENINO
+    OTRO
+  }
+  class GestorPacientes {
+    - pacientesPorCedula: HashMap<String, Paciente>
+    + registrar(cedula: String, nombre: String, apellido: String, fechaNacimiento: LocalDate, sexo: Sexo, telefono: String, alergias: String): Paciente
+    + buscar(cedula: String): Paciente
+    + existe(cedula: String): boolean
+    + actualizarContacto(cedula: String, telefono: String, alergias: String): void
+    + eliminar(cedula: String): Paciente
+    + listar(): List<Paciente>
+    + cantidad(): int
+  }
+  class Validador <<utility>> {
+    + {static} esCedulaValida(cedula: String): boolean
+    + {static} validarCedula(cedula: String): void
+    + {static} validarTexto(valor: String, campo: String): void
+    + {static} validarTelefono(telefono: String): void
+    + {static} validarFechaNacimiento(fecha: LocalDate): void
+  }
+  class SignosVitales {
+    - frecuenciaCardiaca: int
+    - presionSistolica: int
+    - temperatura: double
+    - saturacionOxigeno: int
+    + SignosVitales(frecuenciaCardiaca: int, presionSistolica: int, temperatura: double, saturacionOxigeno: int)
+  }
+  class ClasificadorTriage {
+    + clasificar(signos: SignosVitales): ResultadoTriage
+  }
+  class Acumulador <<interna>> {
+    - nivel: NivelTriage
+    - motivos: List<String>
+    - agregar(nivelRegla: NivelTriage, motivo: String): void
+  }
+  class ResultadoTriage {
+    - nivel: NivelTriage
+    - motivos: List<String>
+    + getNivel(): NivelTriage
+    + getMotivos(): List<String>
+  }
+  enum NivelTriage {
+    RESUCITACION
+    EMERGENCIA
+    URGENCIA
+    MENOR
+    NO_URGENTE
+    - codigo: int
+    - descripcion: String
+    + getCodigo(): int
+    + getDescripcion(): String
+    + subir(): NivelTriage
+  }
+}
+
+package "Modulo 2: Cola de atencion" #E3F2FD {
+  class ColaAtencion {
+    + {static} COMPARADOR: Comparator<Turno>
+    - cola: PriorityQueue<Turno>
+    - enEsperaPorId: HashMap<String, Turno>
+    - enEsperaPorCedula: HashMap<String, Turno>
+    - atendidos: ArrayList<Turno>
+    - contadorLlegada: long
+    + encolar(paciente: Paciente, signos: SignosVitales, nivel: NivelTriage): Turno
+    + verSiguiente(): Turno
+    + atenderSiguiente(): Turno
+    + reclasificar(idTurno: String, nuevoNivel: NivelTriage): Turno
+    + aplicarEnvejecimiento(umbralMinutos: int): List<Turno>
+    + listarEnOrden(): List<Turno>
+    + conteoPorNivel(): Map<NivelTriage, Integer>
+    + promedioEsperaAtendidos(): double
+    + tieneTurnoEnEspera(cedula: String): boolean
+  }
+  class Turno {
+    - id: String
+    - nivel: NivelTriage
+    - nivelInicial: NivelTriage
+    - horaIngreso: LocalDateTime
+    - ordenLlegada: long
+    - estado: EstadoTurno
+    - horaUltimoCambio: LocalDateTime
+    - horaAtencion: LocalDateTime
+    - ascensos: int
+    + minutosEspera(ahora: LocalDateTime): long
+    + cambiarNivel(nuevo: NivelTriage, ahora: LocalDateTime): void
+    + registrarAscenso(ahora: LocalDateTime): void
+    + marcarAtendido(ahora: LocalDateTime): void
+  }
+  enum EstadoTurno {
+    EN_ESPERA
+    ATENDIDO
+  }
+  class Reloj {
+    - minutosSimulados: long
+    + ahora(): LocalDateTime
+    + avanzar(minutos: long): void
+  }
+}
+
+package "Coordinacion" #FFF8E1 {
+  class SistemaTriage {
+    - clasificador: ClasificadorTriage
+    - colaAtencion: ColaAtencion
+    + SistemaTriage(colaAtencion: ColaAtencion)
+    + clasificar(signos: SignosVitales): ResultadoTriage
+    + registrarTurno(paciente: Paciente, signos: SignosVitales): Turno
+    + getColaAtencion(): ColaAtencion
+  }
+}
+
+Persona <|-- Paciente
+Paciente --> "1" Sexo
+GestorPacientes "1" o-- "0..*" Paciente : indexa >
+GestorPacientes ..> Validador : usa
+ClasificadorTriage *-- "1" Acumulador
+ClasificadorTriage ..> SignosVitales : evalua
+ClasificadorTriage ..> ResultadoTriage : crea
+ResultadoTriage --> "1" NivelTriage
+SistemaTriage "1" *-- "1" ClasificadorTriage
+SistemaTriage "1" o-- "1" ColaAtencion
+ColaAtencion "1" *-- "0..*" Turno : contiene >
+ColaAtencion --> "1" Reloj
+Turno "0..*" --> "1" Paciente : pertenece a >
+Turno "1" *-- "1" SignosVitales
+Turno --> "1" NivelTriage
+Turno --> "1" EstadoTurno
+@enduml

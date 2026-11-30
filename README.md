@@ -23,4 +23,4 @@ Se necesita JDK 17 o superior. La clase principal es `ec.udla.triage.Main`.
 - Linux o macOS: `sh ejecutar.sh`
 - IDE: abrir el proyecto y ejecutar `Main`
 
-La ejecución estará disponible cuando se integre la ventana principal.
+La clase `ec.udla.triage.VerificacionFuncional` ejecuta los 12 casos de verificación (VF01–VF12).
