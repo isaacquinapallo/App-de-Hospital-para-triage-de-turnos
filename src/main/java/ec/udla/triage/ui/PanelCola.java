@@ -18,12 +18,12 @@ import java.util.Map;
  * Muestra la PriorityQueue en orden de atención, el historial de atendidos
  * y permite atender, reclasificar, aplicar envejecimiento y simular tiempo.
  *
- * El diseño visual está en PanelCola.form (IntelliJ GUI Designer).
- * Colores, fuentes y mensajes de error vienen de UiUtil.
+ * La interfaz se construye en código Swing (construirInterfaz), por lo que
+ * funciona en cualquier IDE. Colores, fuentes y mensajes vienen de UiUtil.
  */
 public class PanelCola extends JPanel {
 
-    // ===== Componentes enlazados con PanelCola.form =====
+    // ===== Componentes de la interfaz =====
     private JPanel panelRaiz;
     private JLabel lblTitulo;
     private JLabel lblSiguiente;
@@ -72,7 +72,7 @@ public class PanelCola extends JPanel {
     public PanelCola(ColaAtencion cola) {
         this.cola = cola;
 
-        // panelRaiz y los demás componentes ya fueron creados por el .form
+        construirInterfaz();
         setLayout(new BorderLayout());
         add(panelRaiz, BorderLayout.CENTER);
         lblTitulo.setFont(UiUtil.FUENTE_TITULO);
@@ -87,6 +87,90 @@ public class PanelCola extends JPanel {
 
         temporizador = new Timer(INTERVALO_REFRESCO_MS, e -> refrescar());
         temporizador.start();
+    }
+
+    // ------------------------------------------------------------------
+    // Construcción de la interfaz
+    // ------------------------------------------------------------------
+
+    /** Crea los componentes y los ubica en una grilla de 8 filas. */
+    private void construirInterfaz() {
+        lblTitulo = new JLabel("Cola de atención");
+        lblSiguiente = new JLabel("Siguiente: -");
+        lblHora = new JLabel("Hora: -");
+        lblN1 = new JLabel("1");
+        lblN2 = new JLabel("2");
+        lblN3 = new JLabel("3");
+        lblN4 = new JLabel("4");
+        lblN5 = new JLabel("5");
+        tablaCola = new JTable();
+        scrollCola = new JScrollPane(tablaCola);
+        tablaHistorial = new JTable();
+        scrollHistorial = new JScrollPane(tablaHistorial);
+        lblHistorial = new JLabel("Atendidos: 0");
+        btnAtender = new JButton("Atender siguiente");
+        cmbNivel = new JComboBox<>();
+        btnReclasificar = new JButton("Reclasificar seleccionado");
+        lblUmbral = new JLabel("Umbral (min):");
+        spnUmbral = new JSpinner();
+        btnEnvejecer = new JButton("Aplicar envejecimiento");
+        btnActualizar = new JButton("Actualizar");
+        lblMinutos = new JLabel("Minutos a simular:");
+        spnMinutos = new JSpinner();
+        btnSimular = new JButton("Simular paso del tiempo");
+        lblMensaje = new JLabel(" ");
+
+        JPanel filaSiguiente = new JPanel(new BorderLayout());
+        filaSiguiente.add(lblSiguiente, BorderLayout.CENTER);
+        filaSiguiente.add(lblHora, BorderLayout.EAST);
+
+        JPanel filaNiveles = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        for (JLabel l : new JLabel[]{lblN1, lblN2, lblN3, lblN4, lblN5}) {
+            filaNiveles.add(l);
+        }
+
+        JPanel controles = new JPanel(new GridBagLayout());
+        agregar(controles, btnAtender, 0, 0);
+        agregar(controles, cmbNivel, 1, 0);
+        agregar(controles, btnReclasificar, 2, 0);
+        agregar(controles, lblUmbral, 3, 0);
+        agregar(controles, spnUmbral, 4, 0);
+        agregar(controles, btnEnvejecer, 5, 0);
+        agregar(controles, btnActualizar, 0, 1);
+        agregar(controles, lblMinutos, 3, 1);
+        agregar(controles, spnMinutos, 4, 1);
+        agregar(controles, btnSimular, 5, 1);
+
+        panelRaiz = new JPanel(new GridBagLayout());
+        panelRaiz.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        agregarFila(lblTitulo, 0, 0);
+        agregarFila(filaSiguiente, 1, 0);
+        agregarFila(filaNiveles, 2, 0);
+        agregarFila(scrollCola, 3, 0.65);
+        agregarFila(scrollHistorial, 4, 0.35);
+        agregarFila(lblHistorial, 5, 0);
+        agregarFila(controles, 6, 0);
+        agregarFila(lblMensaje, 7, 0);
+    }
+
+    private void agregarFila(JComponent componente, int fila, double pesoVertical) {
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridx = 0;
+        c.gridy = fila;
+        c.weightx = 1;
+        c.weighty = pesoVertical;
+        c.fill = pesoVertical > 0 ? GridBagConstraints.BOTH : GridBagConstraints.HORIZONTAL;
+        c.insets = new Insets(3, 0, 3, 0);
+        panelRaiz.add(componente, c);
+    }
+
+    private static void agregar(JPanel panel, JComponent componente, int columna, int fila) {
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridx = columna;
+        c.gridy = fila;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.insets = new Insets(3, 4, 3, 4);
+        panel.add(componente, c);
     }
 
     // ------------------------------------------------------------------
@@ -164,7 +248,7 @@ public class PanelCola extends JPanel {
         cmbNivel.setRenderer(new DefaultListCellRenderer() {
             @Override
             public Component getListCellRendererComponent(JList<?> lista, Object valor,
-                    int indice, boolean seleccionado, boolean foco) {
+                                                          int indice, boolean seleccionado, boolean foco) {
                 super.getListCellRendererComponent(lista, valor, indice, seleccionado, foco);
                 if (valor instanceof NivelTriage) {
                     setText(((NivelTriage) valor).getDescripcion());
@@ -369,7 +453,7 @@ public class PanelCola extends JPanel {
     private static class RenderizadorNivel extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable tabla, Object valor,
-                boolean seleccionada, boolean foco, int fila, int columna) {
+                                                       boolean seleccionada, boolean foco, int fila, int columna) {
             super.getTableCellRendererComponent(tabla, valor, seleccionada, foco, fila, columna);
             setHorizontalAlignment(SwingConstants.CENTER);
             if (valor instanceof NivelTriage) {
