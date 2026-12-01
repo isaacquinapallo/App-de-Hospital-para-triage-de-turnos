@@ -281,13 +281,19 @@ public class PanelTriage extends JPanel {
         if (texto.isEmpty()) {
             throw errorEn(campo, "Ingrese la " + nombre + ".");
         }
+        String formato = entero ? "-?\\d+" : "-?\\d+(?:\\.\\d+)?";
+        if (!texto.matches(formato)) {
+            throw errorEn(campo, "La " + nombre + (entero
+                    ? " debe ser un número entero."
+                    : " debe ser un número decimal válido (ej. 37.5)."));
+        }
         double valor;
         try {
             valor = entero ? Integer.parseInt(texto) : Double.parseDouble(texto);
         } catch (NumberFormatException ex) {
             throw errorEn(campo, "La " + nombre + (entero ? " debe ser un número entero." : " debe ser un número (ej. 37.5)."));
         }
-        if (valor < min || valor > max) {
+        if (!Double.isFinite(valor) || valor < min || valor > max) {
             String rango = entero ? (int) min + " y " + (int) max : min + " y " + max;
             throw errorEn(campo, "La " + nombre + " debe estar entre " + rango + ".");
         }

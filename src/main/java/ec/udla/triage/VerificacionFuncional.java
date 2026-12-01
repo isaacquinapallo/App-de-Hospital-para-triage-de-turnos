@@ -13,6 +13,7 @@ import ec.udla.triage.servicio.ColaAtencion;
 import ec.udla.triage.servicio.GestorPacientes;
 import ec.udla.triage.servicio.Reloj;
 import ec.udla.triage.servicio.SistemaTriage;
+import ec.udla.triage.util.Validador;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -121,6 +122,29 @@ public class VerificacionFuncional {
                 "Nivel 2 con 3 ascensos (no llega a 1)",
                 "Nivel " + t12.getNivel().getCodigo() + " con " + t12.getAscensos() + " ascensos",
                 t12.getNivel() == NivelTriage.EMERGENCIA && t12.getAscensos() == 3);
+
+        String e13 = excepcion(() -> Validador.validarTexto("José García-López", "nombre"));
+        caso("VF13", "Aceptar nombres legítimos", "Tildes y guion",
+                "Nombre válido", e13, e13.equals("No se lanzo excepcion"));
+
+        String e14 = excepcion(() -> Validador.validarTexto("Ana<script>", "nombre"));
+        caso("VF14", "Rechazar caracteres en nombres", "Nombre con etiquetas y símbolos",
+                "DatoInvalidoException", e14, e14.startsWith("DatoInvalidoException"));
+
+        String e15 = excepcion(() -> Validador.validarAlergias("Penicilina, mariscos; reacción: urticaria."));
+        caso("VF15", "Aceptar descripción de alergias", "Texto clínico con puntuación",
+                "Texto válido", e15, e15.equals("No se lanzo excepcion"));
+
+        String e16 = excepcion(() -> Validador.validarAlergias("Polen\u0000y polvo"));
+        caso("VF16", "Rechazar controles en alergias", "Descripción con carácter de control",
+                "DatoInvalidoException", e16, e16.startsWith("DatoInvalidoException"));
+
+        GestorPacientes g17 = new GestorPacientes();
+        String e17 = excepcion(() -> g17.registrar("1722601810", "Ana", "Prueba",
+                LocalDate.of(1990, 1, 15), Paciente.Sexo.FEMENINO, "", "Polen\u0000y polvo"));
+        caso("VF17", "No registrar datos inválidos", "Alergia con carácter de control",
+                "Rechazo sin crear paciente", e17 + "; pacientes: " + g17.cantidad(),
+                e17.startsWith("DatoInvalidoException") && g17.cantidad() == 0);
 
         System.out.println();
         System.out.println("Resumen: " + cumplen + " de " + total + " casos cumplen.");

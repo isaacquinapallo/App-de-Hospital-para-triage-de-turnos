@@ -29,6 +29,7 @@ public class GestorPacientes {
         Validador.validarTexto(apellido, "apellido");
         Validador.validarFechaNacimiento(fechaNacimiento);
         Validador.validarTelefono(telefono);
+        Validador.validarAlergias(alergias);
         if (sexo == null) {
             throw new DatoInvalidoException("Debe seleccionar el sexo del paciente.");
         }
@@ -57,6 +58,7 @@ public class GestorPacientes {
             throws DatoInvalidoException, RecursoNoEncontradoException {
         Paciente p = buscar(cedula);
         Validador.validarTelefono(telefono);
+        Validador.validarAlergias(alergias);
         p.setTelefono(telefono == null ? "" : telefono.trim());
         p.setAlergias(alergias);
     }
