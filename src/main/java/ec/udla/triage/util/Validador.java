@@ -52,17 +52,35 @@ public final class Validador {
         }
     }
 
-    /** Nombres y apellidos: solo letras (con tildes y ñ) y espacios, 2 a 50 caracteres. */
+    /** Nombres y apellidos: letras, marcas diacríticas y separadores habituales, 2 a 50 caracteres. */
     public static void validarTexto(String valor, String campo) throws DatoInvalidoException {
         if (valor == null || valor.isBlank()) {
             throw new DatoInvalidoException("El campo " + campo + " es obligatorio.");
         }
         String limpio = valor.trim();
-        if (limpio.length() < 2 || limpio.length() > 50) {
+        int longitud = limpio.codePointCount(0, limpio.length());
+        if (longitud < 2 || longitud > 50) {
             throw new DatoInvalidoException("El campo " + campo + " debe tener entre 2 y 50 caracteres.");
         }
-        if (!limpio.matches("[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ ]+")) {
-            throw new DatoInvalidoException("El campo " + campo + " solo puede contener letras.");
+        if (!limpio.matches("[\\p{L}\\p{M}]+(?:(?: +|['\\u2019-])[\\p{L}\\p{M}]+)*")) {
+            throw new DatoInvalidoException("El campo " + campo
+                    + " solo puede contener letras, espacios, apostrofes y guiones.");
+        }
+    }
+
+    /** Alergias opcionales: texto legible de hasta 250 caracteres, sin símbolos ni controles. */
+    public static void validarAlergias(String alergias) throws DatoInvalidoException {
+        if (alergias == null || alergias.isBlank()) {
+            return;
+        }
+        String limpio = alergias.trim();
+        int longitud = limpio.codePointCount(0, limpio.length());
+        if (longitud > 250) {
+            throw new DatoInvalidoException("El campo alergias no puede superar los 250 caracteres.");
+        }
+        if (!limpio.matches("[\\p{L}\\p{M}\\p{N} .,;:()/'\\u2019\"\\-+%]+")) {
+            throw new DatoInvalidoException(
+                    "El campo alergias contiene caracteres no permitidos.");
         }
     }
 
